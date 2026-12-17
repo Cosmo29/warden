@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Go
+/bin/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Node / web
+node_modules/
+web/.next/
+web/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local tooling
+.air.toml
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
