@@ -29,11 +29,14 @@ clean: ## Remove build artifacts (bin/, web/.next, web/out, coverage.out)
 
 # --- Infrastructure and local dev ---
 
-infra-up: ## Start local infrastructure with Docker Compose (P0-T04)
-	@echo "not implemented (P0-T04)"
+# --wait blocks until every container is healthy/running. --wait-timeout only
+# covers that health wait (image pulls happen before it starts), so it is set
+# higher than the 60 s healthy target to allow for slow first starts.
+infra-up: ## Start local infrastructure with Docker Compose (deploy/compose/docker-compose.yml, waits until healthy)
+	docker compose -f deploy/compose/docker-compose.yml up -d --wait --wait-timeout 120
 
-infra-down: ## Stop local infrastructure (P0-T04)
-	@echo "not implemented (P0-T04)"
+infra-down: ## Stop local infrastructure (docker compose down)
+	docker compose -f deploy/compose/docker-compose.yml down
 
 dev: ## Start infra and all services with live reload (P0-T05)
 	@echo "not implemented (P0-T05)"
