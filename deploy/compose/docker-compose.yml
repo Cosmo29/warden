@@ -1,0 +1,151 @@
+# Warden — local development infrastructure (P0-T04).
+#
+# Usage (from the repo root):
+#   make infra-up      # docker compose -f deploy/compose/docker-compose.yml up -d --wait
+#   make infra-down    # docker compose -f deploy/compose/docker-compose.yml down
+#
+# Every credential and the Grafana anonymous-admin setting below are DEV-ONLY
+# defaults. Never reuse or expose them outside local development.
+#
+# Every published host port is bound to 127.0.0.1 (loopback-only) by design so
+# these unauthenticated dev services are never reachable from the LAN.
+# Container-to-container traffic uses the compose network and is unaffected.
+#
+# Ollama is optional and disabled by default because it may already run on the
+# host. Start it with: docker compose -f deploy/compose/docker-compose.yml --profile ollama up -d
+
+name: warden
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      # DEV-ONLY credentials.
+      POSTGRES_USER: warden
+      POSTGRES_PASSWORD: warden
+      POSTGRES_DB: warden
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warden -d warden"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  nats:
+    image: nats:2-alpine
+    # -js enables JetStream; -m 8222 exposes the monitoring endpoints.
+    # Dev JetStream storage is ephemeral (no volume): streams are lost on `down`.
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8222/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    # The image is distroless (no shell / HTTP client), so it has no healthcheck.
+    ports:
+      - "127.0.0.1:4317:4317" # OTLP gRPC
+      - "127.0.0.1:4318:4318" # OTLP HTTP
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      tempo:
+        condition: service_started
+      loki:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/bin/wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    # The image is distroless (no shell / HTTP client), so it has no healthcheck.
+    command: ["-target=all", "-config.file=/etc/tempo/tempo.yaml"]
+    ports:
+      - "127.0.0.1:3200:3200" # Tempo HTTP API / UI
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo_data:/var/tempo
+
+  loki:
+    image: grafana/loki:3.6.24
+    # The image is distroless (no shell / HTTP client), so it has no healthcheck.
+    command: ["-config.file=/etc/loki/loki-config.yaml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - loki_data:/loki
+
+  grafana:
+    image: grafana/grafana:13.4
+    environment:
+      # DEV ONLY: anonymous admin + login form disabled so local Grafana needs
+      # no credentials. Never use these settings in a shared environment.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./grafana/provisioning/datasources/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      tempo:
+        condition: service_started
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/usr/bin/wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: ["ollama"] # optional: may already run on the host; not started by default
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  postgres_data:
+  grafana_data:
+  tempo_data:
+  loki_data:
+  ollama_data:

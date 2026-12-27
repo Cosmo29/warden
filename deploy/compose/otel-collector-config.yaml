@@ -1,0 +1,49 @@
+# Warden — OTel Collector (contrib) for local dev.
+# Receives OTLP from Warden services, then fans out:
+#   metrics -> Prometheus (scraped on :8889)
+#   traces  -> Tempo (OTLP gRPC)
+#   logs    -> Loki (native OTLP logs endpoint /otlp)
+#
+# Note: collector 0.167 no longer ships the old `loki` exporter, so logs use
+# `otlphttp` against Loki 3.x's native OTLP ingestion endpoint (/otlp).
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch: {}
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loki]
