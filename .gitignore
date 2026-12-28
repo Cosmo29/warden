@@ -18,7 +18,6 @@ next-env.d.ts
 *.tsbuildinfo
 
 # Local tooling
-.air.toml
 .DS_Store
 Thumbs.db
 .idea/

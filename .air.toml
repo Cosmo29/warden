@@ -1,0 +1,29 @@
+# Live-reload config for air (used by `make dev`).
+# Builds the gateway into ./bin/gateway (git-ignored) and restarts it whenever
+# a .go file changes.
+root = "."
+tmp_dir = "bin"
+
+[build]
+  bin = "./bin/gateway"
+  cmd = "go build -o ./bin/gateway ./cmd/gateway"
+  entrypoint = ["./bin/gateway"]
+  kill_delay = "1s"
+  include_ext = ["go"]
+  exclude_dir = ["web", "deploy", "docs", "bin", "gen", "proto", "scripts"]
+  exclude_regex = ["_test\\.go"]
+  # Poll instead of inotify: the repo is often checked out on a Windows drive
+  # (/mnt/c in WSL), where inotify events are not delivered.
+  poll = true
+  poll_interval = 500
+  stop_on_error = true
+
+[log]
+  time = true
+
+[misc]
+  clean_on_exit = false
+
+[screen]
+  clear_on_rebuild = false
+  keep_scroll = true
