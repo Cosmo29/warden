@@ -4,7 +4,7 @@ Exact versions are pinned in `go.mod`, `package.json` and compose files. Check e
 
 | Layer | Tech | Why |
 |---|---|---|
-| **Gateway language** | Go 1.24+ | Fast, small memory, great concurrency, used by real proxies (Caddy, Traefik) |
+| **Gateway language** | Go 1.27+ | Fast, small memory, great concurrency, used by real proxies (Caddy, Traefik) |
 | HTTP router | `go-chi/chi/v5` | Thin wrapper over `net/http` with standard middleware |
 | Config | `knadh/koanf` (YAML + env) | Layered config, typed structs |
 | Validation | `go-playground/validator/v10` | Validate config and request structs |
