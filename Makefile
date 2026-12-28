@@ -38,8 +38,8 @@ infra-up: ## Start local infrastructure with Docker Compose (deploy/compose/dock
 infra-down: ## Stop local infrastructure (docker compose down)
 	docker compose -f deploy/compose/docker-compose.yml down
 
-dev: ## Start infra and all services with live reload (P0-T05)
-	@echo "not implemented (P0-T05)"
+dev: infra-up ## Start infra then run the gateway with live reload (air)
+	air
 
 # --- Tests, codegen and database ---
 

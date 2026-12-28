@@ -7,7 +7,7 @@ Tick each task when it's merged with CI green **and** you've written its note in
 - [x] P0-T02 Repo skeleton
 - [x] P0-T03 Makefile
 - [x] P0-T04 Compose infrastructure
-- [ ] P0-T05 Hello gateway
+- [x] P0-T05 Hello gateway
 - [ ] P0-T06 CI
 - [ ] P0-T07 ADR-0001
 
