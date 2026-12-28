@@ -1,0 +1,11 @@
+# golangci-lint v2 configuration.
+# Schema: https://golangci-lint.run/docs/configuration/file/
+version: "2"
+
+linters:
+  # Default set: errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+
+formatters:
+  enable:
+    - gofmt
