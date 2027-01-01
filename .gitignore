@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Local config copies (config/*.example.yaml stay tracked)
+/config/gateway.yaml
+/config/providers.yaml
+
 # Go
 /bin/
 *.exe
