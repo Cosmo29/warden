@@ -1,0 +1,52 @@
+# Warden providers, models and aliases (example).
+#
+# Copy to config/providers.yaml (git-ignored). Secrets never go in this file:
+# api_key_env names the environment variable that holds the provider's API key
+# (see .env.example). Durations use unit strings such as "2s" or "15s" (a bare
+# number would be read as nanoseconds and rejected). Check each provider's
+# current model IDs and free-tier limits on its website before relying on
+# them; they change often.
+providers:
+  - name: groq
+    type: openai_compat
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    timeout: {connect: 2s, first_byte: 15s, idle: 30s}
+    models:
+      - id: openai/gpt-oss-20b
+        class: fast
+        price: {in_per_mtok: 0, out_per_mtok: 0}
+        shadow_price: {in_per_mtok: 0.10, out_per_mtok: 0.50}
+        quota: {rpm: 30, rpd: 1000, tpd: 200000}
+      - id: openai/gpt-oss-120b
+        class: smart
+        price: {in_per_mtok: 0, out_per_mtok: 0}
+        shadow_price: {in_per_mtok: 0.15, out_per_mtok: 0.75}
+        quota: {rpm: 30, rpd: 1000, tpd: 200000}
+  - name: gemini
+    # Gemini's OpenAI-compatible endpoint avoids a separate adapter for now
+    # (P1-T08 revisits this). Model IDs on the free tier change often; check
+    # https://ai.google.dev/gemini-api/docs before using them.
+    type: openai_compat
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    timeout: {connect: 2s, first_byte: 15s, idle: 30s}
+    models:
+      - id: gemini-flash-lite
+        class: fast
+      - id: gemini-flash
+        class: smart
+  - name: ollama
+    type: openai_compat
+    base_url: http://localhost:11434/v1
+    models:
+      - id: qwen3:1.7b
+        class: local
+  - name: mock
+    type: mock
+    # The mock adapter answers mock/<behaviour> IDs (mock/echo, mock/lorem,
+    # mock/slow, mock/fail), so this provider needs no model entries here.
+aliases:
+  warden/fast:  [groq/openai/gpt-oss-20b, gemini/gemini-flash-lite, ollama/qwen3:1.7b]
+  warden/smart: [groq/openai/gpt-oss-120b, gemini/gemini-flash, ollama/qwen3:1.7b]
+  warden/local: [ollama/qwen3:1.7b]

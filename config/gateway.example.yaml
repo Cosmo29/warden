@@ -1,0 +1,9 @@
+# Warden gateway configuration (example).
+#
+# Copy to config/gateway.yaml (git-ignored) and adjust as needed. Scalar keys
+# can be overridden with environment variables named
+# WARDEN_<SECTION>__<KEY>, e.g. WARDEN_GATEWAY__LISTEN=:9000 sets
+# gateway.listen.
+gateway:
+  # Address the public HTTP server listens on (host:port).
+  listen: ":8080"
